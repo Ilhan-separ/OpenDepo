@@ -115,7 +115,7 @@ These principles are mandatory for all production and test code. When delivery p
 - Use repositories as domain or application ports; do not expose query builders or persistence types.
 - Use domain services only for rules that do not naturally belong to one entity.
 - Do not create generic CRUD services as a substitute for domain behavior.
-- Cross-aggregate and cross-module consistency is eventual; do not force one transaction across them.
+- Cross-aggregate and cross-module consistency is eventual; do not force one transaction across them. The one documented exception is organization bootstrap, which commits the organization and its first `ACTIVE OWNER` membership together (see [ADR-0010](docs/adr/0010-use-a-validated-organization-header.md)).
 
 ### Hexagonal architecture
 
@@ -198,7 +198,7 @@ Each module should separate these responsibilities:
 ### Multi-tenancy
 
 - Every organization-owned record must be scoped to a tenant.
-- Resolve tenant context from the authenticated principal, not from a client-supplied header by default.
+- Resolve tenant context from the authenticated principal. The only permitted client-supplied override is the `X-Organization-Id` selector, validated against an `ACTIVE` membership per ADR-0010. Never trust it without validation.
 - Never allow an organization to read or mutate another organization's data by changing an ID.
 - Apply tenant filters consistently in application and persistence code.
 
@@ -310,11 +310,19 @@ Current security foundation:
 - The local issuer is `http://localhost:8180/realms/opendepo`.
 - `/api/**` requires a valid JWT. Health, OpenAPI and Swagger endpoints are public for local development.
 - The user identifier comes from the `sub` claim.
-- The active tenant comes from the `org_id` claim.
-- Realm roles from `realm_access.roles` are mapped to `ROLE_*` authorities.
+- The current implementation reads the active tenant from the `org_id` claim.
+- The current implementation maps realm roles from `realm_access.roles` to `ROLE_*` authorities.
 - Never trust an organization identifier supplied in a path, header, query parameter or request body without authorization validation.
 - Error responses use RFC 9457 Problem Details and include a request identifier.
 - Database-backed membership validation is added with the organization module. Until it exists, do not add tenant-owned business endpoints that assume membership has been checked.
+
+M4 target (decided in [ADR-0009](docs/adr/0009-use-organization-membership-as-the-role-source.md) and [ADR-0010](docs/adr/0010-use-a-validated-organization-header.md); implemented in the remaining M4 issues #3–#12):
+
+- Organization roles come only from an `ACTIVE` `organization_membership`; map them to `ORG_*` authorities and authorize with `hasAuthority`.
+- Realm roles are platform/bootstrap only and must not grant tenant access; no tenant check reads `realm_access.roles`.
+- Select the tenant with `X-Organization-Id`, falling back to the `org_id` claim. Only the resolved selector is validated against `ACTIVE` membership; the claim is consulted only when the header is absent. Never trust the header without validation.
+- Missing or inactive membership returns `403 TENANT_ACCESS_DENIED` without disclosing tenant existence; missing or malformed selector returns `403 TENANT_CONTEXT_INVALID`.
+- The current-foundation bullets above describe the code as of M3; none of the M4 target behavior is implemented yet.
 
 ## Git workflow
 

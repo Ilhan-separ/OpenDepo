@@ -84,6 +84,7 @@ The API documentation is available at <http://localhost:8080/swagger-ui.html> wh
 backend/              Spring Boot application
 docs/architecture/    Architecture documentation
 docs/adr/             Architecture decision records
+docs/development/     Local development implementation notes
 infrastructure/       Local Keycloak realm and future infrastructure
 docker-compose.yml    Local infrastructure
 ```
@@ -93,6 +94,7 @@ docker-compose.yml    Local infrastructure
 - [Phase 1 technical blueprint](docs/architecture/blueprint.md)
 - [Project architecture](docs/architecture/project-architecture.md)
 - [Architecture decision records](docs/adr/README.md)
+- [Tenant context: Keycloak realm and local seed](docs/development/tenant-context.md)
 - [Agent and contributor guide](AGENTS.md)
 - [Contributing guide](CONTRIBUTING.md)
 

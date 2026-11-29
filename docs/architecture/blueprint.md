@@ -285,6 +285,8 @@ Index rules:
 | ApprovalWorkflow | approval | Ordered steps; at least one step; active workflow is immutable |
 | ApprovalRequest | approval | One decision per approver per step; terminal state cannot change |
 
+Organization and Membership are separate aggregates. The bootstrap flow is the single exception: it commits the organization and its first `ACTIVE OWNER` membership together so an organization never exists without an owner (see [ADR-0010](../adr/0010-use-a-validated-organization-header.md)).
+
 Purchase order lifecycle:
 
 ```text
@@ -365,24 +367,33 @@ Phase 1 must not assume that a local transaction and a future broker publish are
 
 ### 12.2 Tenant context
 
-- The active organization is carried in the authenticated token (`org_id` claim).
+- The active organization is selected per request: `X-Organization-Id` header when present, otherwise the `org_id` token claim, otherwise the tenant-scoped request is rejected with `403 TENANT_CONTEXT_INVALID`.
+- The resolved selector is validated against an `ACTIVE` membership for the authenticated user on every tenant-scoped request; the `org_id` claim is consulted only when the header is absent. The selector is a hint, never a grant.
+- Multiple selectors use precedence: a present header wins over the claim. The claim remains the principal's default organization for clients that do not switch.
+- Organization switching is per request. There is no server-side active-organization state, session or Keycloak write; switching is the client sending the target id in `X-Organization-Id`.
+- The organization bootstrap endpoint (`POST /api/v1/organizations`) is authenticated but tenant-independent: it ignores both selectors and creates the organization plus the creator's first `ACTIVE OWNER` membership in one transaction. This is a deliberate, documented exception to the one-transaction-per-aggregate rule so an organization never exists without an owner; it is the only such exception, and later membership changes use separate transactions.
 - A request without a valid tenant context is rejected for tenant-owned endpoints.
-- Membership and role are validated on every tenant-scoped request.
 - Never trust a client-supplied organization identifier without membership validation.
-- Switching organizations requires a new token or an explicit, validated organization-selection flow.
+
+These rules are decided in [ADR-0010](../adr/0010-use-a-validated-organization-header.md), which refines ADR-0007 and supersedes the earlier wording that the active organization is carried in the token.
 
 ### 12.3 Authorization
 
-Use role-based authorization for Phase 1:
+Use role-based authorization for Phase 1. `organization_membership.role` is the only source of organization roles; see [ADR-0009](../adr/0009-use-organization-membership-as-the-role-source.md).
 
-| Role | Typical responsibility |
-| --- | --- |
-| OWNER | Organization ownership and administration |
-| ADMIN | Organization configuration and user management |
-| PROCUREMENT_MANAGER | Suppliers, catalog and procurement oversight |
-| BUYER | Requisitions, quotes and purchase orders |
-| APPROVER | Approval decisions |
-| VIEWER | Read-only access |
+| Membership role | Authority | Typical responsibility |
+| --- | --- | --- |
+| OWNER | `ORG_OWNER` | Organization ownership and administration |
+| ADMIN | `ORG_ADMIN` | Organization configuration and user management |
+| PROCUREMENT_MANAGER | `ORG_PROCUREMENT_MANAGER` | Suppliers, catalog and procurement oversight |
+| BUYER | `ORG_BUYER` | Requisitions, quotes and purchase orders |
+| APPROVER | `ORG_APPROVER` | Approval decisions |
+| VIEWER | `ORG_VIEWER` | Read-only access |
+
+- An `ACTIVE` membership is required. Missing and inactive memberships both return `403 TENANT_ACCESS_DENIED` without disclosing whether the organization or membership exists.
+- Tenant authorization uses `hasAuthority('ORG_...')`, never `hasRole`/`ROLE_*`.
+- Keycloak realm roles are platform and bootstrap only. The six organization role names must not grant tenant access, and no tenant check reads `realm_access.roles`.
+- Role changes and revocation apply on the next request because authorization reads the membership, not a token claim.
 
 Authorization is enforced in the application layer and at the API boundary. A user must not read or mutate another organization's data by changing an identifier.
 
@@ -417,7 +428,7 @@ POST   /api/v1/purchase-orders/{id}/approve
 
 - Use plural nouns and kebab-case paths.
 - Use HTTP methods according to semantics.
-- Do not put the tenant identifier in the path for tenant-owned resources.
+- Do not put the tenant identifier in the path; use the selector defined in §12.2.
 - Use explicit action sub-resources for non-CRUD business operations.
 
 ### 13.2 Error contract
@@ -487,6 +498,7 @@ docker compose up -d --wait
 Services:
 
 - PostgreSQL 17 on host port `5433` to avoid conflicts with an existing local PostgreSQL.
+- Keycloak 26.8.2 on host port `8180`; the development realm is imported from `infrastructure/keycloak/realm/`. The backend requires OIDC metadata to be reachable at startup.
 - Future services are added to the same Compose file when their phase starts.
 
 Configuration is environment based:
@@ -545,6 +557,8 @@ OpenDepo is licensed under the MIT License.
 | Single schema in Phase 1 | Simple Flyway setup and local development | Cross-module DB access must be prevented by code review and tests |
 | UUID identifiers | Stable public identifiers, no sequence leakage | Random UUIDs have less index locality than time-ordered IDs |
 | Keycloak/OIDC | Avoid building identity from scratch | Operational dependency and integration complexity |
+| Membership as the role source | Per-organization roles, immediate revocation, no dual write | One membership lookup per tenant request; realm roles cannot drive tenant access (ADR-0009) |
+| Validated organization header | Stateless switching without Keycloak writes or sessions | Clients must send the header after switching; claim default can go stale (ADR-0010) |
 | Static roles in Phase 1 | Simpler authorization model | Configurable permissions are deferred |
 | Testcontainers | Tests real PostgreSQL behavior | Requires Docker in development and CI |
 
@@ -557,7 +571,7 @@ Detailed records are in [`docs/adr/`](../adr/).
 | M1 Foundation | Repository docs, Spring Boot skeleton, PostgreSQL/Flyway/Modulith, initial test (done) |
 | M2 Quality baseline | Spotless, ArchUnit, Modulith tests, OpenAPI baseline, GitHub Actions (done) |
 | M3 Security and tenancy | OIDC/Keycloak integration, tenant context, authorization and problem details foundation (done; DB-backed membership validation follows in M4) |
-| M4 Organization | Organization and membership vertical slice with tests |
+| M4 Organization | Organization and membership vertical slice with tests (role-source and selector decisions accepted in ADR-0009/0010; implementation follows in the remaining M4 issues #3–#12) |
 | M5 Supplier | Supplier profile, contacts, addresses and status lifecycle |
 | M6 Catalog | Categories, products and pricing foundation |
 | M7 Procurement and approval | Requisition, purchase order and configurable approval flow |
@@ -599,6 +613,8 @@ Acceptance criteria:
 - [x] No endpoint trusts a client-supplied organization identifier without validation.
 
 ### M4 — Organization
+
+Decisions accepted in [ADR-0009](../adr/0009-use-organization-membership-as-the-role-source.md) and [ADR-0010](../adr/0010-use-a-validated-organization-header.md); implementation follows in the remaining M4 issues #3–#12.
 
 - Implement the Organization aggregate and membership model.
 - Add Flyway migration.
@@ -664,7 +680,7 @@ Acceptance criteria:
 
 ### Open questions
 
-1. Should active organization selection use a Keycloak token exchange or an explicit organization switcher endpoint?
+1. ~~Should active organization selection use a Keycloak token exchange or an explicit organization switcher endpoint?~~ Resolved: per-request `X-Organization-Id` header validated against membership, falling back to the `org_id` claim (see [ADR-0010](../adr/0010-use-a-validated-organization-header.md) and [ADR-0009](../adr/0009-use-organization-membership-as-the-role-source.md)).
 2. Are Phase 1 roles sufficient, or is configurable permission management required earlier?
 3. Should product core data stay in PostgreSQL while dynamic attributes move to Couchbase, and where is the boundary?
 4. Should approval workflows support parallel steps in Phase 1 or only ordered sequential steps?

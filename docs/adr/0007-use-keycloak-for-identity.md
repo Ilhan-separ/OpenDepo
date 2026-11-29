@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-09
+- Amended by: [ADR-0009](0009-use-organization-membership-as-the-role-source.md) (role source), [ADR-0010](0010-use-a-validated-organization-header.md) (organization selection)
 
 ## Context
 
