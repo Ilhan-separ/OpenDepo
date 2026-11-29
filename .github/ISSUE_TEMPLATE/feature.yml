@@ -1,0 +1,111 @@
+name: Feature
+description: A user-visible capability or vertical slice.
+labels: ["type: feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the title format `<area>: <imperative outcome>`, for example `organization: add organization and membership schema`.
+        Set the milestone, `area:*`, `priority:*` and `size:*` in the sidebar before moving the issue to Ready.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What should be delivered and why it matters.
+      placeholder: One short paragraph.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Module, current behavior, blueprint section and related ADRs.
+      value: |
+        - Module:
+        - Blueprint:
+        - ADR:
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Be explicit about what is included and excluded.
+      value: |
+        ### In scope
+        -
+
+        ### Out of scope
+        -
+    validations:
+      required: true
+
+  - type: textarea
+    id: design
+    attributes:
+      label: Design notes
+      description: Aggregates, invariants, tables, API, events and tenant/authorization impact.
+      value: |
+        - Aggregate / invariant:
+        - Tables / Flyway migration:
+        - API:
+        - Events:
+        - Tenant / authorization:
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Testable outcomes, not implementation tasks.
+      value: |
+        - [ ]
+    validations:
+      required: true
+
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test plan
+      value: |
+        - [ ] Unit (no Spring context)
+        - [ ] Integration (Testcontainers)
+        - [ ] API / security
+        - [ ] Architecture
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      value: |
+        - Blocked by:
+        - Blocks:
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Blueprint sections, ADRs, existing code or external documentation.
+      value: |
+        -
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: done
+    attributes:
+      label: Definition of Done
+      options:
+        - label: Flyway migration and integration test included when the schema changes.
+        - label: OpenAPI documentation updated when the API changes.
+        - label: Tenant isolation and authorization verified.
+        - label: Documentation or ADR updated when behavior or decisions change.
+        - label: "`./mvnw verify` is green."

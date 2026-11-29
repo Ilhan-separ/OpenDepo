@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Architecture blueprint
+    url: https://github.com/Ilhan-separ/OpenDepo/blob/main/docs/architecture/blueprint.md
+    about: Review the Phase 1 scope, module boundaries and data model before opening a large feature.
+  - name: Contributing guide
+    url: https://github.com/Ilhan-separ/OpenDepo/blob/main/CONTRIBUTING.md
+    about: Read the issue, branch and pull request workflow.

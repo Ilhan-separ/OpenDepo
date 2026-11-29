@@ -1,0 +1,95 @@
+name: Spike
+description: Timeboxed research that produces a decision, ADR or plan.
+labels: ["type: spike", "status: needs-design"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the title format `spike: <question>`. A spike produces a decision, not production code.
+        Set the milestone, `area:*`, `priority:*` and `size:*` in the sidebar.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: The decision that must be made and why it blocks implementation.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      value: |
+        - Module:
+        - Blueprint:
+        - ADR:
+        - Current behavior:
+    validations:
+      required: true
+
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: At least two viable options with trade-offs.
+      value: |
+        ### Option A
+        - Summary:
+        - Pros:
+        - Cons:
+
+        ### Option B
+        - Summary:
+        - Pros:
+        - Cons:
+    validations:
+      required: true
+
+  - type: input
+    id: timebox
+    attributes:
+      label: Timebox
+      description: Maximum effort before a decision must be recorded.
+      placeholder: One working day
+    validations:
+      required: true
+
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: Deliverables
+      value: |
+        - [ ] Decision recorded in an ADR
+        - [ ] Implementation notes for affected issues
+        - [ ] Follow-up issues created or updated
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      value: |
+        - Blocked by:
+        - Blocks:
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      value: |
+        -
+    validations:
+      required: true

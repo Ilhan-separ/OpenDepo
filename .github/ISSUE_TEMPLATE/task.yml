@@ -1,0 +1,91 @@
+name: Task
+description: Enabling work such as schema, refactor, infrastructure or documentation.
+labels: ["type: task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the title format `<area>: <imperative outcome>`, for example `organization: add organization and membership schema`.
+        Set the milestone, `area:*`, `priority:*` and `size:*` in the sidebar before moving the issue to Ready.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What enabling work is needed and which issue or feature it unblocks.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      value: |
+        - Module:
+        - Blueprint:
+        - ADR:
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      value: |
+        ### In scope
+        -
+
+        ### Out of scope
+        -
+    validations:
+      required: true
+
+  - type: textarea
+    id: design
+    attributes:
+      label: Design notes
+      value: |
+        - Approach:
+        - Files or modules affected:
+        - Migration / API / configuration impact:
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+    validations:
+      required: true
+
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test plan
+      value: |
+        - [ ] Unit (no Spring context)
+        - [ ] Integration (Testcontainers)
+        - [ ] Architecture
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      value: |
+        - Blocked by:
+        - Blocks:
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      value: |
+        -
+    validations:
+      required: true

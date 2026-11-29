@@ -94,6 +94,7 @@ docker-compose.yml    Local infrastructure
 - [Project architecture](docs/architecture/project-architecture.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Agent and contributor guide](AGENTS.md)
+- [Contributing guide](CONTRIBUTING.md)
 
 ## Project status
 
