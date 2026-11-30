@@ -3,6 +3,7 @@
  */
 package com.opendepo.shared.infrastructure.security;
 
+import com.opendepo.shared.application.CurrentUserResolver;
 import com.opendepo.shared.application.TenantContext;
 import com.opendepo.shared.infrastructure.web.ProblemDetailsWriter;
 import java.util.List;
@@ -28,10 +29,12 @@ public class SecurityConfiguration {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             TenantContext tenantContext,
+            CurrentUserResolver currentUserResolver,
             ProblemDetailsWriter problemDetailsWriter,
             ProblemDetailsSecurityHandler securityHandler,
             KeycloakJwtAuthenticationConverter jwtAuthenticationConverter)
             throws Exception {
+        CurrentUserFilter currentUserFilter = new CurrentUserFilter(currentUserResolver, problemDetailsWriter);
         TenantContextFilter tenantContextFilter = new TenantContextFilter(tenantContext, problemDetailsWriter);
 
         http.csrf(AbstractHttpConfigurer::disable)
@@ -59,7 +62,8 @@ public class SecurityConfiguration {
                                 .accessDeniedHandler(securityHandler))
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(securityHandler).accessDeniedHandler(securityHandler))
-                .addFilterAfter(tenantContextFilter, BearerTokenAuthenticationFilter.class);
+                .addFilterAfter(currentUserFilter, BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(tenantContextFilter, CurrentUserFilter.class);
 
         return http.build();
     }

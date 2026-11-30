@@ -363,7 +363,13 @@ Phase 1 must not assume that a local transaction and a future broker publish are
 - Use Keycloak or another OIDC provider for authentication.
 - The resource server validates JWT access tokens.
 - Do not build a custom identity provider.
-- User records in `app_user` correspond to identity-provider subjects.
+- User records in `app_user` correspond to identity-provider subjects. `(issuer, subject)` links a record to the identity provider; the internal `app_user.id` UUID is the user identifier that other modules and APIs use.
+- The user is provisioned from the JWT on the first authenticated request: the issuer comes from `iss`, the subject from `sub`, and email is required. Email is unique per issuer, case-insensitively.
+- Tokens missing or carrying an invalid `iss`, `sub` or `email` are rejected with `403 USER_CONTEXT_INVALID`. A disabled `app_user` is rejected with `403 USER_DISABLED` and is never reactivated by provisioning.
+- A token whose email already belongs to another subject under the same issuer is rejected with `403 USER_CONTEXT_INVALID`; the conflict is a real error, is not retried and creates no row.
+- `GET /api/v1/me` returns the internal `app_user.id` as `userId`, not the `sub` claim.
+
+These rules are decided in [ADR-0011](../adr/0011-use-internal-user-ids-and-jwt-provisioning.md), which refines ADR-0007's `sub` wording.
 
 ### 12.2 Tenant context
 
