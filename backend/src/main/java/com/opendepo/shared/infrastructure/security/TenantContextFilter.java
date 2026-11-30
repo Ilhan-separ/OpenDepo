@@ -52,7 +52,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
         try {
             TenantId tenantId = tenantContext.tenantId();
-            UserId userId = tenantContext.userId();
+            UserId userId = CurrentUserFilter.currentUserId(request);
             MDC.put(TENANT_MDC_KEY, tenantId.value().toString());
             MDC.put(USER_MDC_KEY, userId.value().toString());
             filterChain.doFilter(request, response);

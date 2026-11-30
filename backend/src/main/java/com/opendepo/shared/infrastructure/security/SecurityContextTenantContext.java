@@ -13,6 +13,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Component
 public class SecurityContextTenantContext implements TenantContext {
@@ -26,7 +29,11 @@ public class SecurityContextTenantContext implements TenantContext {
 
     @Override
     public UserId userId() {
-        return new UserId(parseUuid(jwt().getSubject(), "sub"));
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes instanceof ServletRequestAttributes servletRequestAttributes) {
+            return CurrentUserFilter.currentUserId(servletRequestAttributes.getRequest());
+        }
+        throw new TenantContextException("No request context is available to resolve the current user.");
     }
 
     private Jwt jwt() {

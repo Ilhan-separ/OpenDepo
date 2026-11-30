@@ -309,7 +309,10 @@ Current security foundation:
 - The backend is an OAuth2 resource server.
 - The local issuer is `http://localhost:8180/realms/opendepo`.
 - `/api/**` requires a valid JWT. Health, OpenAPI and Swagger endpoints are public for local development.
-- The user identifier comes from the `sub` claim.
+- The internal user identifier is `app_user.id`; the `(issuer, subject)` pair links the record to the identity provider. Tokens are provisioned into `app_user` on the first authenticated request (see [ADR-0011](docs/adr/0011-use-internal-user-ids-and-jwt-provisioning.md)).
+- `iss`, `sub` and `email` are required for provisioning. Missing or invalid values return `403 USER_CONTEXT_INVALID`; a disabled user returns `403 USER_DISABLED`.
+- A token whose email already belongs to another subject under the same issuer is rejected with `403 USER_CONTEXT_INVALID`; the conflict is not retried and creates no row.
+- `GET /api/v1/me` returns the internal `app_user.id` as `userId`, not the `sub` claim.
 - The current implementation reads the active tenant from the `org_id` claim.
 - The current implementation maps realm roles from `realm_access.roles` to `ROLE_*` authorities.
 - Never trust an organization identifier supplied in a path, header, query parameter or request body without authorization validation.
@@ -322,7 +325,7 @@ M4 target (decided in [ADR-0009](docs/adr/0009-use-organization-membership-as-th
 - Realm roles are platform/bootstrap only and must not grant tenant access; no tenant check reads `realm_access.roles`.
 - Select the tenant with `X-Organization-Id`, falling back to the `org_id` claim. Only the resolved selector is validated against `ACTIVE` membership; the claim is consulted only when the header is absent. Never trust the header without validation.
 - Missing or inactive membership returns `403 TENANT_ACCESS_DENIED` without disclosing tenant existence; missing or malformed selector returns `403 TENANT_CONTEXT_INVALID`.
-- The current-foundation bullets above describe the code as of M3; none of the M4 target behavior is implemented yet.
+- The current-foundation bullets above describe the code as of M3 plus identity provisioning from ADR-0011; the organization membership and `ORG_*` items are still M4 targets.
 
 ## Git workflow
 
@@ -400,4 +403,4 @@ OpenDepo is licensed under the MIT License. See [`LICENSE`](LICENSE).
 
 ## Current bootstrap state
 
-The repository currently contains only the project foundation. Do not assume that identity, supplier, catalog, procurement or other business features already exist. Add them incrementally according to the architecture roadmap, one independently testable task at a time.
+The repository contains the project foundation and the identity foundation: the `app_user` schema and JWT-backed user provisioning from issue #3. Organization membership, role assignment, supplier, catalog, procurement, approval and the remaining identity features do not exist yet. Add them incrementally according to the architecture roadmap, one independently testable task at a time.
