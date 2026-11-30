@@ -13,6 +13,10 @@ Architecture Decision Records live in [`adr/`](adr/).
 
 - [ADR index](adr/README.md)
 
+## Development
+
+- [Tenant context: Keycloak realm and local seed](development/tenant-context.md) — local Keycloak and PostgreSQL alignment for the tenant-context decisions.
+
 ## Conventions
 
 - English is used for code, documentation, commit messages and identifiers.
